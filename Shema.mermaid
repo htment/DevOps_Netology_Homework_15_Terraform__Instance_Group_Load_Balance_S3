@@ -1,0 +1,42 @@
+graph TB
+    User[Пользователь] -->|HTTP| NLB[Network Load Balancer]
+    User -->|HTTP| ALB[Application Load Balancer]
+
+    NLB -->|целевая группа| TG[Отдельная Target Group]
+    ALB -->|целевая группа| TG
+
+    TG -->|содержит адреса| IG[Instance Group<br/>3 ВМ с LAMP]
+
+    IG --> VM1[ВМ 1]
+    IG --> VM2[ВМ 2]
+    IG --> VM3[ВМ 3]
+
+    VM1 -->|запрос картинки| Bucket[Object Storage Бакет]
+    VM2 -->|запрос картинки| Bucket
+    VM3 -->|запрос картинки| Bucket
+
+    Bucket -->|публичный доступ| Object[Файл image.jpg]
+
+    subgraph Yandex Cloud
+        NLB
+        ALB
+        TG
+        IG
+        VM1
+        VM2
+        VM3
+        Bucket
+        Object
+        VPC[VPC / Публичная подсеть]
+        NAT[NAT-инстанс]
+        PubVM[Публичная ВМ]
+        PrivVM[Приватная ВМ]
+    end
+
+    IG -.->|использует| VPC
+    NLB -.->|привязан к| VPC
+    ALB -.->|привязан к| VPC
+
+    NAT --- VPC
+    PubVM --- VPC
+    PrivVM --- VPC

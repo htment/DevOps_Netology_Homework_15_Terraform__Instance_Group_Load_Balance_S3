@@ -1,0 +1,6 @@
+# personal.auto.tfvars
+cloud_id  = "b1gm_______________700eq1"
+folder_id = "b1gq_____________qhnu5"
+# остальные строки удалите, если не используете
+#service_account_key_file = "key.json" # Путь к файлу ключа сервисного аккаунта
+#vms_ssh_public_root_key  = "ваш_публичный_ssh_ключ"

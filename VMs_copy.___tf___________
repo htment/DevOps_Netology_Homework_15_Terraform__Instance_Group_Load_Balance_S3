@@ -1,0 +1,151 @@
+# data "yandex_compute_image" "ubuntu" {
+#   family = "ubuntu-2204-lts"
+# }
+
+locals {
+  user_script_content = templatefile("${path.module}/user_data.sh", {
+    image_url = "https://storage.yandexcloud.net/${yandex_storage_bucket.this.bucket}/${yandex_storage_object.image.key}"
+  })
+}
+
+# ===== ВИРТУАЛЬНЫЕ МАШИНЫ =====
+# NAT-инстанс (публичная подсеть, есть внешний IP)
+resource "yandex_compute_instance" "nat" {
+  name        = "nat-instance"
+  hostname    = "nat-instance"
+  platform_id = "standard-v3"
+  zone        = var.default_zone
+
+  resources {
+    cores         = 2
+    memory        = 1
+    core_fraction = 20
+  }
+
+  boot_disk {
+    initialize_params {
+      image_id = var.nat_instance_image_id
+      size     = 20
+      type     = "network-hdd"
+    }
+  }
+  scheduling_policy {
+    preemptible = true
+  }
+  network_interface {
+    subnet_id          = yandex_vpc_subnet.public.id
+    ip_address         = var.nat_instance_private_ip
+    nat                = true
+    security_group_ids = [yandex_vpc_security_group.common.id]
+  }
+
+  metadata = {
+    user-data = <<-EOF
+      #cloud-config
+      users:
+        - name: user
+          sudo: ALL=(ALL) NOPASSWD:ALL
+          shell: /bin/bash
+          ssh_authorized_keys:
+            - ${local.ssh_public_key}
+
+      EOF
+    ssh-keys = "user:${local.ssh_public_key}"
+  }
+
+}
+
+# Тестовая ВМ в публичной подсети (есть внешний IP)
+resource "yandex_compute_instance" "public_vm" {
+  name        = "public-vm"
+  hostname    = "public-vm"
+  platform_id = "standard-v3"
+  zone        = var.default_zone
+
+  resources {
+    cores         = 2
+    memory        = 1
+    core_fraction = 20
+  }
+
+  boot_disk {
+    initialize_params {
+      #image_id = data.yandex_compute_image.ubuntu.id
+      image_id = var.lamp_image_id
+      size     = 20
+      type     = "network-hdd"
+    }
+  }
+
+  network_interface {
+    subnet_id          = yandex_vpc_subnet.public.id
+    nat                = true
+    security_group_ids = [yandex_vpc_security_group.common.id]
+  }
+
+  scheduling_policy {
+    preemptible = true
+  }
+
+  metadata = {
+    user-data = <<-EOF
+      #cloud-config
+      users:
+        - name: user
+          sudo: ALL=(ALL) NOPASSWD:ALL
+          shell: /bin/bash
+          ssh_authorized_keys:
+            - ${local.ssh_public_key}
+      EOF
+    ssh-keys = "user:${local.ssh_public_key}"
+  }
+
+}
+
+# Тестовая ВМ в приватной подсети (БЕЗ внешнего IP)
+resource "yandex_compute_instance" "private_vm" {
+  name        = "private-vm"
+  hostname    = "private-vm"
+  platform_id = "standard-v3"
+  zone        = var.default_zone
+
+  resources {
+    cores         = 2
+    memory        = 1
+    core_fraction = 20
+  }
+
+  boot_disk {
+    initialize_params {
+      #image_id = data.yandex_compute_image.ubuntu.id
+      image_id = var.lamp_image_id
+      size     = 20
+      type     = "network-hdd"
+    }
+  }
+
+  scheduling_policy {
+    preemptible = true
+  }
+  network_interface {
+    subnet_id          = yandex_vpc_subnet.private.id
+    nat                = false
+    security_group_ids = [
+      yandex_vpc_security_group.common.id,
+      yandex_vpc_security_group.private.id
+    ]
+  }
+
+  metadata = {
+    user-data = <<-EOF
+      #cloud-config
+      users:
+        - name: user
+          sudo: ALL=(ALL) NOPASSWD:ALL
+          shell: /bin/bash
+          ssh_authorized_keys:
+            - ${local.ssh_public_key}
+      EOF
+    ssh-keys = "user:${local.ssh_public_key}"
+  }
+}

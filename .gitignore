@@ -1,0 +1,35 @@
+# Локальные файлы состояния Terraform
+*.tfstate
+*.tfstate.*
+*.tfstate.backup
+*.tfstate.lock.info
+
+# Директория с провайдерами и модулями
+.terraform/
+# .terraform.lock.hcl   # раскомментируйте, если не хотите фиксировать версии
+
+# Файлы переменных с чувствительными данными
+*.auto.tfvars
+*.auto.tfvars.json
+*.tfvars
+*.tfvars.json
+personal.auto.tfvars
+terraform._tfvars
+
+# Переопределения
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+
+# CLI-конфигурация
+.terraformrc
+terraform.rc
+
+# Логи и временные файлы
+*.log
+*.tmp
+*.bak
+
+# Если изображения не нужны в репозитории, раскомментируйте:
+# *.png
